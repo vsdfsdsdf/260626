@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>게임 허브</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #1a1a2e;
+  min-height: 100vh;
+  color: #eee;
+}
+
+/* ── 탭 네비 ── */
+.nav {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  background: #16213e;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+}
+.nav button {
+  padding: 10px 26px;
+  border: 2px solid #e94560;
+  background: transparent;
+  color: #e94560;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: bold;
+  transition: all 0.18s;
+}
+.nav button:hover, .nav button.active {
+  background: #e94560;
+  color: #fff;
+}
+
+/* ── 게임 섹션 공통 ── */
+.game-section {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 16px 40px;
+}
+.game-section.visible { display: flex; }
+.game-title {
+  font-size: 1.8rem;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #e94560;
+  margin-bottom: 14px;
+}
+.info-bar {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  background: #16213e;
+  padding: 10px 28px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 1.05rem;
+}
+.reset-btn {
+  font-size: 1.4rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.reset-btn:hover { transform: scale(1.2); }
+
+/* ── 지뢰 찾기 ── */
+.diff-btns { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; justify-content: center; }
+.diff-btns button {
+  padding: 7px 16px;
+  border: 2px solid #e94560;
+  background: transparent;
+  color: #e94560;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.18s;
+}
+.diff-btns button:hover, .diff-btns button.active { background: #e94560; color: #fff; }
+#ms-board {
+  display: grid;
+  gap: 3px;
+  background: #16213e;
+  padding: 10px;
+  border-radius: 12px;
+  box-shadow: 0 4px 30px rgba(233,69,96,0.15);
+}
+.ms-cell {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.95rem; font-weight: bold;
+  border-radius: 5px; cursor: pointer; user-select: none;
+  background: #0f3460; border: 1px solid #1a4a80;
+  transition: background 0.1s, transform 0.05s;
+}
+.ms-cell:hover:not(.revealed):not(.flagged) { background: #1a5580; transform: scale(1.08); }
+.ms-cell.revealed { background: #0a1628; cursor: default; border-color: #0d2040; }
+.ms-cell.mine-hit { background: #e94560; }
+.ms-cell.mine-shown { background: #2a1a2e; }
+.n1{color:#4fc3f7} .n2{color:#81c784} .n3{color:#e57373} .n4{color:#7986cb}
+.n5{color:#ff8a65} .n6{color:#4dd0e1} .n7{color:#f06292} .n8{color:#90a4ae}
+#ms-msg { margin-top: 14px; font-size: 1.2rem; font-weight: bold; color: #ffd700; height: 28px; }
+
+/* ── 테트리스 ── */
+.tetris-wrap {
+  display: flex; gap: 20px; align-items: flex-start;
+}
+#tetris-canvas {
+  border: 2px solid #e94560;
+  border-radius: 6px;
+  background: #0a1628;
+}
+.tetris-side {
+  display: flex; flex-direction: column; gap: 14px; min-width: 110px;
+}
+.tetris-side .panel {
+  background: #16213e;
+  border-radius: 10px; padding: 12px 16px;
+  text-align: center;
+}
+.tetris-side .panel h3 { font-size: 0.8rem; color: #aaa; margin-bottom: 6px; letter-spacing: 1px; }
+.tetris-side .panel p { font-size: 1.5rem; font-weight: bold; color: #fff; }
+#next-canvas { border-radius: 4px; margin: 0 auto; display: block; background: #0a1628; }
+.tetris-btns {
+  display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px;
+}
+.tetris-btns button, .snake-btns button {
+  width: 52px; height: 52px;
+  border: 2px solid #e94560; background: transparent; color: #e94560;
+  border-radius: 8px; cursor: pointer; font-size: 1.3rem;
+  transition: all 0.15s;
+}
+.tetris-btns button:active, .snake-btns button:active { background: #e94560; color: #fff; }
+#tetris-msg { font-size: 1.2rem; font-weight: bold; color: #ffd700; height: 28px; margin-top: 10px; }
+
+/* ── 스네이크 ── */
+#snake-canvas {
+  border: 2px solid #e94560;
+  border-radius: 6px;
+  background: #0a1628;
+}
+.snake-btns {
+  display: grid; grid-template-columns: repeat(3,52px);
+  gap: 6px; margin-top: 14px;
+}
+.snake-btns .empty { visibility: hidden; }
+#snake-msg { font-size: 1.2rem; font-weight: bold; color: #ffd700; height: 28px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<!-- 네비게이션 -->
+<nav class="nav">
+  <button class="active" onclick="switchGame('minesweeper')">💣 지뢰 찾기</button>
+  <button onclick="switchGame('tetris')">🟦 테트리스</button>
+  <button onclick="switchGame('snake')">🐍 스네이크</button>
+</nav>
+
+<!-- ══════════════════════════════════════
+     지뢰 찾기
+══════════════════════════════════════ -->
+<section id="game-minesweeper" class="game-section visible">
+  <div class="game-title">💣 지뢰 찾기</div>
+  <div class="diff-btns">
+    <button onclick="msSetDiff(9,9,10)" id="ms-easy">초급 (9×9)</button>
+    <button onclick="msSetDiff(16,16,40)" id="ms-medium" class="active">중급 (16×16)</button>
+    <button onclick="msSetDiff(16,30,99)" id="ms-hard">고급 (16×30)</button>
+  </div>
+  <div class="info-bar">
+    <span>💣 <span id="ms-mines">40</span></span>
+    <button class="reset-btn" id="ms-reset" onclick="msInit()">🙂</button>
+    <span>⏱ <span id="ms-timer">0</span>s</span>
+  </div>
+  <div id="ms-board"></div>
+  <div id="ms-msg"></div>
+</section>
+
+<!-- ══════════════════════════════════════
+     테트리스
+══════════════════════════════════════ -->
+<section id="game-tetris" class="game-section">
+  <div class="game-title">🟦 테트리스</div>
+  <div class="info-bar">
+    <button class="reset-btn" onclick="tetrisInit()">🔄</button>
+    <span>점수 <span id="t-score">0</span></span>
+    <span>레벨 <span id="t-level">1</span></span>
+    <span>줄 <span id="t-lines">0</span></span>
+  </div>
+  <div class="tetris-wrap">
+    <canvas id="tetris-canvas" width="300" height="600"></canvas>
+    <div class="tetris-side">
+      <div class="panel"><h3>NEXT</h3><canvas id="next-canvas" width="80" height="80"></canvas></div>
+      <div class="panel"><h3>조작</h3>
+        <p style="font-size:0.75rem;color:#aaa;line-height:1.8;text-align:left">
+          ←→ 이동<br>↑ 회전<br>↓ 내리기<br>Space 즉시
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="tetris-btns">
+    <button onclick="tetrisKey('left')" title="←">◀</button>
+    <button onclick="tetrisKey('rotate')" title="↑">↺</button>
+    <button onclick="tetrisKey('right')" title="→">▶</button>
+    <button onclick="tetrisKey('down')" title="↓">▼</button>
+    <button onclick="tetrisKey('drop')" title="Space">⬇</button>
+  </div>
+  <div id="tetris-msg"></div>
+</section>
+
+<!-- ══════════════════════════════════════
+     스네이크
+══════════════════════════════════════ -->
+<section id="game-snake" class="game-section">
+  <div class="game-title">🐍 스네이크</div>
+  <div class="info-bar">
+    <button class="reset-btn" onclick="snakeInit()">🔄</button>
+    <span>점수 <span id="s-score">0</span></span>
+    <span>최고 <span id="s-best">0</span></span>
+  </div>
+  <canvas id="snake-canvas" width="400" height="400"></canvas>
+  <div class="snake-btns">
+    <div class="empty"></div>
+    <button onclick="snakeDir(0,-1)">▲</button>
+    <div class="empty"></div>
+    <button onclick="snakeDir(-1,0)">◀</button>
+    <button onclick="snakeInit()">🔄</button>
+    <button onclick="snakeDir(1,0)">▶</button>
+    <div class="empty"></div>
+    <button onclick="snakeDir(0,1)">▼</button>
+    <div class="empty"></div>
+  </div>
+  <div id="snake-msg"></div>
+</section>
+
+<script>
+/* ═══════════════════════════════════════
+   공통: 탭 전환
+═══════════════════════════════════════ */
+let currentGame = 'minesweeper';
+
+function switchGame(name) {
+  stopCurrentGame();
+  document.querySelectorAll('.game-section').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('game-' + name).classList.add('visible');
+  document.querySelectorAll('.nav button')[['minesweeper','tetris','snake'].indexOf(name)].classList.add('active');
+  currentGame = name;
+  if (name === 'tetris') tetrisResume();
+  if (name === 'snake') snakeResume();
+}
+
+function stopCurrentGame() {
+  if (currentGame === 'minesweeper') { clearInterval(msTimerInterval); }
+  if (currentGame === 'tetris') { tetrisPause(); }
+  if (currentGame === 'snake') { snakePause(); }
+}
+
+
+/* ═══════════════════════════════════════
+   지뢰 찾기
+═══════════════════════════════════════ */
+let msRows=16, msCols=16, msTotalMines=40;
+let msBoard, msRevealed, msFlagged, msMinePos;
+let msGameOver, msFirstClick, msTimerInterval, msSeconds;
+
+function msSetDiff(r,c,m) {
+  msRows=r; msCols=c; msTotalMines=m;
+  document.querySelectorAll('.diff-btns button').forEach(b=>b.classList.remove('active'));
+  const map={10:'ms-easy',40:'ms-medium',99:'ms-hard'};
+  document.getElementById(map[m]).classList.add('active');
+  msInit();
+}
+
+function msInit() {
+  clearInterval(msTimerInterval);
+  msSeconds=0; msGameOver=false; msFirstClick=true;
+  msBoard=Array.from({length:msRows},()=>Array(msCols).fill(0));
+  msRevealed=Array.from({length:msRows},()=>Array(msCols).fill(false));
+  msFlagged=Array.from({length:msRows},()=>Array(msCols).fill(false));
+  msMinePos=new Set();
+  document.getElementById('ms-mines').textContent=msTotalMines;
+  document.getElementById('ms-timer').textContent='0';
+  document.getElementById('ms-msg').textContent='';
+  document.getElementById('ms-reset').textContent='🙂';
+  msRender();
+}
+
+function msPlaceMines(er,ec) {
+  while(msMinePos.size<msTotalMines) {
+    const r=Math.floor(Math.random()*msRows), c=Math.floor(Math.random()*msCols);
+    if(Math.abs(r-er)<=1&&Math.abs(c-ec)<=1) continue;
+    msMinePos.add(r*msCols+c); msBoard[r][c]=-1;
+  }
+  for(let r=0;r<msRows;r++) for(let c=0;c<msCols;c++)
+    if(msBoard[r][c]!==-1) msBoard[r][c]=msCountAdj(r,c);
+}
+function msCountAdj(r,c) {
+  let n=0;
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<msRows&&nc>=0&&nc<msCols&&msBoard[nr][nc]===-1) n++;
+  } return n;
+}
+function msReveal(r,c) {
+  if(r<0||r>=msRows||c<0||c>=msCols||msRevealed[r][c]||msFlagged[r][c]) return;
+  msRevealed[r][c]=true;
+  if(msBoard[r][c]===0) for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) msReveal(r+dr,c+dc);
+}
+function msClick(r,c) {
+  if(msGameOver||msRevealed[r][c]||msFlagged[r][c]) return;
+  if(msFirstClick) {
+    msFirstClick=false; msPlaceMines(r,c);
+    msTimerInterval=setInterval(()=>{msSeconds++;document.getElementById('ms-timer').textContent=msSeconds;},1000);
+  }
+  if(msBoard[r][c]===-1) {
+    msRevealed[r][c]=true; msGameOver=true; clearInterval(msTimerInterval);
+    document.getElementById('ms-reset').textContent='😵';
+    document.getElementById('ms-msg').textContent='💥 게임 오버!';
+    msRevealAllMines(r,c); return;
+  }
+  msReveal(r,c);
+  if(msCheckWin()) {
+    msGameOver=true; clearInterval(msTimerInterval);
+    document.getElementById('ms-reset').textContent='😎';
+    document.getElementById('ms-msg').textContent='🎉 승리! '+msSeconds+'초';
+  }
+  msRender();
+}
+function msRightClick(e,r,c) {
+  e.preventDefault();
+  if(msGameOver||msRevealed[r][c]) return;
+  msFlagged[r][c]=!msFlagged[r][c];
+  document.getElementById('ms-mines').textContent=msTotalMines-[...msFlagged].flat().filter(Boolean).length;
+  msRender();
+}
+function msDblClick(r,c) {
+  if(!msRevealed[r][c]||msBoard[r][c]<=0) return;
+  let fc=0;
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<msRows&&nc>=0&&nc<msCols&&msFlagged[nr][nc]) fc++;
+  }
+  if(fc!==msBoard[r][c]) return;
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    const nr=r+dr,nc=c+dc;
+    if(nr<0||nr>=msRows||nc<0||nc>=msCols||msFlagged[nr][nc]||msRevealed[nr][nc]) continue;
+    if(msBoard[nr][nc]===-1){
+      msRevealed[nr][nc]=true; msGameOver=true; clearInterval(msTimerInterval);
+      document.getElementById('ms-reset').textContent='😵';
+      document.getElementById('ms-msg').textContent='💥 게임 오버!';
+      msRevealAllMines(nr,nc); return;
+    }
+    msReveal(nr,nc);
+  }
+  if(msCheckWin()){
+    msGameOver=true; clearInterval(msTimerInterval);
+    document.getElementById('ms-reset').textContent='😎';
+    document.getElementById('ms-msg').textContent='🎉 승리! '+msSeconds+'초';
+  }
+  msRender();
+}
+function msRevealAllMines(hr,hc) {
+  for(let r=0;r<msRows;r++) for(let c=0;c<msCols;c++) if(msBoard[r][c]===-1) msRevealed[r][c]=true;
+  msRender(hr,hc);
+}
+function msCheckWin() {
+  for(let r=0;r<msRows;r++) for(let c=0;c<msCols;c++) if(msBoard[r][c]!==-1&&!msRevealed[r][c]) return false;
+  return true;
+}
+function msRender(hr=-1,hc=-1) {
+  const bd=document.getElementById('ms-board');
+  bd.style.gridTemplateColumns=`repeat(${msCols},34px)`;
+  bd.innerHTML='';
+  for(let r=0;r<msRows;r++) for(let c=0;c<msCols;c++){
+    const cell=document.createElement('div'); cell.className='ms-cell';
+    if(msRevealed[r][c]){
+      if(msBoard[r][c]===-1){ cell.classList.add(r===hr&&c===hc?'mine-hit':'mine-shown'); cell.textContent='💣'; }
+      else { cell.classList.add('revealed'); if(msBoard[r][c]>0){cell.textContent=msBoard[r][c];cell.classList.add('n'+msBoard[r][c]);} }
+    } else if(msFlagged[r][c]){ cell.classList.add('flagged'); cell.textContent='🚩'; }
+    const rr=r,cc=c;
+    cell.addEventListener('click',()=>msClick(rr,cc));
+    cell.addEventListener('contextmenu',e=>msRightClick(e,rr,cc));
+    cell.addEventListener('dblclick',()=>msDblClick(rr,cc));
+    bd.appendChild(cell);
+  }
+}
+msInit();
+
+
+/* ═══════════════════════════════════════
+   테트리스
+═══════════════════════════════════════ */
+const TETROMINOES = {
+  I:{shape:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],color:'#4fc3f7'},
+  O:{shape:[[1,1],[1,1]],color:'#ffd700'},
+  T:{shape:[[0,1,0],[1,1,1],[0,0,0]],color:'#ce93d8'},
+  S:{shape:[[0,1,1],[1,1,0],[0,0,0]],color:'#81c784'},
+  Z:{shape:[[1,1,0],[0,1,1],[0,0,0]],color:'#e57373'},
+  J:{shape:[[1,0,0],[1,1,1],[0,0,0]],color:'#7986cb'},
+  L:{shape:[[0,0,1],[1,1,1],[0,0,0]],color:'#ff8a65'},
+};
+const T_COLS=10, T_ROWS=20, T_SIZE=30;
+let tCtx, tNextCtx, tGrid, tPiece, tNextPiece, tScore, tLevel, tLines, tDrop, tGameOver, tPaused, tRaf;
+
+function tetrisInit() {
+  cancelAnimationFrame(tRaf);
+  tCtx = document.getElementById('tetris-canvas').getContext('2d');
+  tNextCtx = document.getElementById('next-canvas').getContext('2d');
+  tGrid = Array.from({length:T_ROWS},()=>Array(T_COLS).fill(null));
+  tScore=0; tLevel=1; tLines=0; tGameOver=false; tPaused=false;
+  document.getElementById('t-score').textContent='0';
+  document.getElementById('t-level').textContent='1';
+  document.getElementById('t-lines').textContent='0';
+  document.getElementById('tetris-msg').textContent='';
+  tNextPiece=tRandomPiece();
+  tSpawn();
+  tLastTime=0;
+  tRaf=requestAnimationFrame(tLoop);
+}
+
+function tRandomPiece() {
+  const keys=Object.keys(TETROMINOES);
+  const k=keys[Math.floor(Math.random()*keys.length)];
+  return {type:k, shape:TETROMINOES[k].shape.map(r=>[...r]), color:TETROMINOES[k].color, x:3, y:0};
+}
+function tSpawn() {
+  tPiece=tNextPiece; tPiece.x=3; tPiece.y=0;
+  tNextPiece=tRandomPiece();
+  tDrawNext();
+  if(tCollide(tPiece,0,0)) { tGameOver=true; document.getElementById('tetris-msg').textContent='💀 게임 오버!'; cancelAnimationFrame(tRaf); }
+}
+function tCollide(p,dx,dy,shape) {
+  shape=shape||p.shape;
+  for(let r=0;r<shape.length;r++) for(let c=0;c<shape[r].length;c++){
+    if(!shape[r][c]) continue;
+    const nx=p.x+c+dx, ny=p.y+r+dy;
+    if(nx<0||nx>=T_COLS||ny>=T_ROWS) return true;
+    if(ny>=0&&tGrid[ny][nx]) return true;
+  } return false;
+}
+function tLock() {
+  for(let r=0;r<tPiece.shape.length;r++) for(let c=0;c<tPiece.shape[r].length;c++){
+    if(!tPiece.shape[r][c]) continue;
+    const y=tPiece.y+r, x=tPiece.x+c;
+    if(y>=0) tGrid[y][x]=tPiece.color;
+  }
+  let cleared=0;
+  for(let r=T_ROWS-1;r>=0;){
+    if(tGrid[r].every(c=>c)){ tGrid.splice(r,1); tGrid.unshift(Array(T_COLS).fill(null)); cleared++; }
+    else r--;
+  }
+  if(cleared>0){
+    const pts=[0,100,300,500,800];
+    tScore+=pts[cleared]*tLevel;
+    tLines+=cleared;
+    tLevel=Math.floor(tLines/10)+1;
+    document.getElementById('t-score').textContent=tScore;
+    document.getElementById('t-level').textContent=tLevel;
+    document.getElementById('t-lines').textContent=tLines;
+  }
+  tSpawn();
+}
+function tRotate(shape) {
+  const n=shape.length, m=shape[0].length;
+  const rot=Array.from({length:m},()=>Array(n).fill(0));
+  for(let r=0;r<n;r++) for(let c=0;c<m;c++) rot[c][n-1-r]=shape[r][c];
+  return rot;
+}
+
+let tLastTime=0, tDropAcc=0;
+function tLoop(ts) {
+  if(tGameOver||tPaused) return;
+  const dt=ts-tLastTime; tLastTime=ts;
+  tDropAcc+=dt;
+  const speed=Math.max(80,1000-tLevel*80);
+  if(tDropAcc>speed){ tDropAcc=0; if(!tCollide(tPiece,0,1)) tPiece.y++; else tLock(); }
+  tDraw();
+  tRaf=requestAnimationFrame(tLoop);
+}
+
+function tDraw() {
+  const ctx=tCtx;
+  ctx.fillStyle='#0a1628'; ctx.fillRect(0,0,T_COLS*T_SIZE,T_ROWS*T_SIZE);
+  // 그리드 격자
+  ctx.strokeStyle='#1a2a40'; ctx.lineWidth=0.5;
+  for(let r=0;r<T_ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*T_SIZE);ctx.lineTo(T_COLS*T_SIZE,r*T_SIZE);ctx.stroke();}
+  for(let c=0;c<T_COLS;c++){ctx.beginPath();ctx.moveTo(c*T_SIZE,0);ctx.lineTo(c*T_SIZE,T_ROWS*T_SIZE);ctx.stroke();}
+  // 고정 블록
+  for(let r=0;r<T_ROWS;r++) for(let c=0;c<T_COLS;c++)
+    if(tGrid[r][c]) tDrawBlock(ctx,c,r,tGrid[r][c]);
+  // 고스트
+  let gy=tPiece.y;
+  while(!tCollide(tPiece,0,gy-tPiece.y+1)) gy++;
+  for(let r=0;r<tPiece.shape.length;r++) for(let c=0;c<tPiece.shape[r].length;c++){
+    if(!tPiece.shape[r][c]) continue;
+    ctx.fillStyle='rgba(255,255,255,0.08)';
+    ctx.fillRect((tPiece.x+c)*T_SIZE+1,(gy+r)*T_SIZE+1,T_SIZE-2,T_SIZE-2);
+  }
+  // 현재 피스
+  for(let r=0;r<tPiece.shape.length;r++) for(let c=0;c<tPiece.shape[r].length;c++)
+    if(tPiece.shape[r][c]) tDrawBlock(ctx,tPiece.x+c,tPiece.y+r,tPiece.color);
+}
+function tDrawBlock(ctx,x,y,color) {
+  ctx.fillStyle=color; ctx.fillRect(x*T_SIZE+1,y*T_SIZE+1,T_SIZE-2,T_SIZE-2);
+  ctx.fillStyle='rgba(255,255,255,0.25)';
+  ctx.fillRect(x*T_SIZE+1,y*T_SIZE+1,T_SIZE-2,4);
+  ctx.fillRect(x*T_SIZE+1,y*T_SIZE+1,4,T_SIZE-2);
+}
+function tDrawNext() {
+  const ctx=tNextCtx;
+  ctx.fillStyle='#0a1628'; ctx.fillRect(0,0,80,80);
+  const p=tNextPiece;
+  const off=p.shape.length===2?20:p.shape[0].length===4?0:10;
+  for(let r=0;r<p.shape.length;r++) for(let c=0;c<p.shape[r].length;c++)
+    if(p.shape[r][c]) tDrawBlock(ctx,c,r,p.color);
+}
+function tetrisKey(dir) {
+  if(tGameOver||tPaused) return;
+  if(dir==='left'  && !tCollide(tPiece,-1,0)) { tPiece.x--; }
+  if(dir==='right' && !tCollide(tPiece,1,0))  { tPiece.x++; }
+  if(dir==='down') { if(!tCollide(tPiece,0,1)) { tPiece.y++; tScore+=1; document.getElementById('t-score').textContent=tScore; } else tLock(); }
+  if(dir==='rotate') {
+    const rot=tRotate(tPiece.shape);
+    if(!tCollide(tPiece,0,0,rot)) tPiece.shape=rot;
+    else if(!tCollide(tPiece,1,0,rot)){tPiece.x++;tPiece.shape=rot;}
+    else if(!tCollide(tPiece,-1,0,rot)){tPiece.x--;tPiece.shape=rot;}
+  }
+  if(dir==='drop') {
+    while(!tCollide(tPiece,0,1)){tPiece.y++;tScore+=2;}
+    document.getElementById('t-score').textContent=tScore;
+    tLock();
+  }
+  tDraw();
+}
+function tetrisPause() { tPaused=true; cancelAnimationFrame(tRaf); }
+function tetrisResume() {
+  if(tGameOver) return;
+  if(!tCtx) { tetrisInit(); return; }
+  tPaused=false; tLastTime=performance.now();
+  tRaf=requestAnimationFrame(tLoop);
+}
+
+document.addEventListener('keydown',e=>{
+  if(currentGame!=='tetris') return;
+  if(e.key==='ArrowLeft')  { e.preventDefault(); tetrisKey('left'); }
+  if(e.key==='ArrowRight') { e.preventDefault(); tetrisKey('right'); }
+  if(e.key==='ArrowUp')    { e.preventDefault(); tetrisKey('rotate'); }
+  if(e.key==='ArrowDown')  { e.preventDefault(); tetrisKey('down'); }
+  if(e.key===' ')          { e.preventDefault(); tetrisKey('drop'); }
+});
+
+
+/* ═══════════════════════════════════════
+   스네이크
+═══════════════════════════════════════ */
+const S_COLS=20, S_ROWS=20, S_SIZE=20;
+let sCtx, sSnake, sDir, sNextDir, sFood, sScore, sBest=0, sInterval, sGameOver, sPaused;
+
+function snakeInit() {
+  clearInterval(sInterval);
+  sCtx=document.getElementById('snake-canvas').getContext('2d');
+  sSnake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+  sDir={x:1,y:0}; sNextDir={x:1,y:0};
+  sScore=0; sGameOver=false; sPaused=false;
+  document.getElementById('s-score').textContent='0';
+  document.getElementById('snake-msg').textContent='';
+  sPlaceFood();
+  sInterval=setInterval(sStep, 150);
+  sDraw();
+}
+function snakeDir(dx,dy) {
+  if(sGameOver) { snakeInit(); return; }
+  if(dx===1&&sDir.x===-1||dx===-1&&sDir.x===1) return;
+  if(dy===1&&sDir.y===-1||dy===-1&&sDir.y===1) return;
+  sNextDir={x:dx,y:dy};
+}
+function sPlaceFood() {
+  let pos;
+  do { pos={x:Math.floor(Math.random()*S_COLS),y:Math.floor(Math.random()*S_ROWS)}; }
+  while(sSnake.some(s=>s.x===pos.x&&s.y===pos.y));
+  sFood=pos;
+}
+function sStep() {
+  if(sGameOver||sPaused) return;
+  sDir=sNextDir;
+  const head={x:sSnake[0].x+sDir.x, y:sSnake[0].y+sDir.y};
+  if(head.x<0||head.x>=S_COLS||head.y<0||head.y>=S_ROWS||sSnake.some(s=>s.x===head.x&&s.y===head.y)){
+    sGameOver=true; clearInterval(sInterval);
+    if(sScore>sBest){ sBest=sScore; document.getElementById('s-best').textContent=sBest; }
+    document.getElementById('snake-msg').textContent='💀 게임 오버! (클릭/탭으로 재시작)';
+    sDraw(); return;
+  }
+  sSnake.unshift(head);
+  if(head.x===sFood.x&&head.y===sFood.y){
+    sScore+=10; document.getElementById('s-score').textContent=sScore;
+    sPlaceFood();
+    const speed=Math.max(60,150-Math.floor(sScore/50)*10);
+    clearInterval(sInterval); sInterval=setInterval(sStep,speed);
+  } else sSnake.pop();
+  sDraw();
+}
+function sDraw() {
+  const ctx=sCtx;
+  ctx.fillStyle='#0a1628'; ctx.fillRect(0,0,S_COLS*S_SIZE,S_ROWS*S_SIZE);
+  ctx.strokeStyle='#1a2a40'; ctx.lineWidth=0.5;
+  for(let r=0;r<=S_ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*S_SIZE);ctx.lineTo(S_COLS*S_SIZE,r*S_SIZE);ctx.stroke();}
+  for(let c=0;c<=S_COLS;c++){ctx.beginPath();ctx.moveTo(c*S_SIZE,0);ctx.lineTo(c*S_SIZE,S_ROWS*S_SIZE);ctx.stroke();}
+  // 뱀 몸통
+  sSnake.forEach((s,i)=>{
+    const ratio=1-i/sSnake.length;
+    ctx.fillStyle=`hsl(${140+i*2},70%,${30+ratio*30}%)`;
+    ctx.beginPath();
+    ctx.roundRect(s.x*S_SIZE+1,s.y*S_SIZE+1,S_SIZE-2,S_SIZE-2,4);
+    ctx.fill();
+    if(i===0){
+      ctx.fillStyle='#fff';
+      const ex=sDir.x===1?S_SIZE-6:sDir.x===-1?2:S_SIZE/2-2;
+      const ey=sDir.y===1?S_SIZE-6:sDir.y===-1?2:S_SIZE/2-6;
+      ctx.fillRect(s.x*S_SIZE+ex, s.y*S_SIZE+ey, 3, 3);
+      ctx.fillRect(s.x*S_SIZE+ex+(sDir.y!==0?4:0), s.y*S_SIZE+ey+(sDir.x!==0?4:0), 3, 3);
+    }
+  });
+  // 먹이
+  ctx.fillStyle='#e94560';
+  ctx.beginPath();
+  ctx.arc(sFood.x*S_SIZE+S_SIZE/2, sFood.y*S_SIZE+S_SIZE/2, S_SIZE/2-2, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.4)';
+  ctx.beginPath();
+  ctx.arc(sFood.x*S_SIZE+S_SIZE/2-2, sFood.y*S_SIZE+S_SIZE/2-3, 3, 0, Math.PI*2);
+  ctx.fill();
+}
+function snakePause() { sPaused=true; clearInterval(sInterval); }
+function snakeResume() {
+  if(!sCtx) { snakeInit(); return; }
+  if(sGameOver) return;
+  sPaused=false;
+  const speed=Math.max(60,150-Math.floor(sScore/50)*10);
+  sInterval=setInterval(sStep,speed);
+}
+
+document.addEventListener('keydown',e=>{
+  if(currentGame!=='snake') return;
+  const map={'ArrowLeft':[-1,0],'ArrowRight':[1,0],'ArrowUp':[0,-1],'ArrowDown':[0,1],
+             'a':[-1,0],'d':[1,0],'w':[0,-1],'s':[0,1]};
+  if(map[e.key]){ e.preventDefault(); snakeDir(...map[e.key]); }
+});
+
+// 캔버스 클릭으로 재시작
+document.getElementById('snake-canvas').addEventListener('click',()=>{ if(sGameOver) snakeInit(); });
+document.getElementById('tetris-canvas').addEventListener('click',()=>{ if(tGameOver) tetrisInit(); });
+
+// 스와이프
+let swipeX=0, swipeY=0;
+document.getElementById('snake-canvas').addEventListener('touchstart',e=>{swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;},{passive:true});
+document.getElementById('snake-canvas').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-swipeX, dy=e.changedTouches[0].clientY-swipeY;
+  if(Math.abs(dx)>Math.abs(dy)) snakeDir(dx>0?1:-1,0); else snakeDir(0,dy>0?1:-1);
+},{passive:true});
+</script>
+</body>
+</html>
